@@ -1,0 +1,81 @@
+{
+  "scenario_name": "paper_original_repro",
+  "output_dir": "results",
+  "experiment": {
+    "uav_counts": [1, 2, 3, 4, 5],
+    "num_seeds": 30,
+    "base_seed": 1000,
+    "max_workers": 10,
+    "save_topology_plot": true,
+    "topology_seed_index": 0,
+    "show_cps_on_map": true,
+    "show_convergence_zoom": false
+  },
+  "environment": {
+    "area_width": 1000.0,
+    "area_height": 1000.0,
+    "data_center_pos": [0.0, 0.0],
+    "M": 80,
+    "z_time_range": [0.0, 60.0],
+    "distribution": {
+      "type": "uniform",
+      "num_clusters": 4,
+      "cluster_std": 85.0,
+      "noise_ratio": 0.15,
+      "centers": null,
+      "gaussian_mean": "center",
+      "gaussian_std": 220.0,
+      "ring_center": "center",
+      "ring_inner_radius": 250.0,
+      "ring_outer_radius": 450.0,
+      "jitter_std": 25.0
+    }
+  },
+  "uav": {
+    "uav_height": 50.0,
+    "uav_speed": 20.0,
+    "T_max": 750.0,
+    "P_o": 1.0
+  },
+  "sensor_and_channel": {
+    "random_mode": "per_scenario",
+    "data_size_bits": 20000000.0,
+    "bandwidth": 1000000.0,
+    "carrier_freq": 2000000000.0,
+    "P_u": 0.1,
+    "noise_power_dbm": -100.0,
+    "env_a": 9.61,
+    "env_b": 0.16,
+    "delta_los_db": 0.0,
+    "delta_nlos_db": 3.0,
+    "beta_db": 0.0
+  },
+  "scadc": {
+    "eps_spatial": 250.0,
+    "eps_temporal": 50.0,
+    "min_pts": 2,
+    "theta_penalty": 2.5,
+    "scadc_max_iter": 100,
+    "scadc_damping": 0.5
+  },
+  "cukk_means": {
+    "kernel_gamma": 1e-05,
+    "cukk_max_iter": 100
+  },
+  "aotpaco": {
+    "num_ants": 50,
+    "alpha_pheromone": 1.0,
+    "beta_heuristic": 5.0,
+    "rho_evap": 0.1,
+    "aco_max_iter": 200,
+    "k_heuristic": 1.0,
+    "a_ahp": 2.0,
+    "lambda_1": 0.6,
+    "lambda_2": 0.4,
+    "omega_1": 0.5,
+    "omega_2": 0.5,
+    "mu_1": 1.0,
+    "mu_2": 1.0,
+    "num_pos": 15
+  }
+}

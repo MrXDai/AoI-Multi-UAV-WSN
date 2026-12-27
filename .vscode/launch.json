@@ -1,0 +1,41 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run: Paper Original",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run.py",
+            "cwd": "${workspaceFolder}",
+            "args": ["--config", "configs/paper_original.json"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Analyze: Paper Original",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/analyze.py",
+            "cwd": "${workspaceFolder}",
+            "args": ["--config", "configs/paper_original.json"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run: Config hiện tại",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run.py",
+            "cwd": "${workspaceFolder}",
+            "args": ["--config", "configs/config.json"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Analyze: Config hiện tại",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/analyze.py",
+            "cwd": "${workspaceFolder}",
+            "args": ["--config", "configs/config.json"],
+            "console": "integratedTerminal"
+        }
+    ]
+}

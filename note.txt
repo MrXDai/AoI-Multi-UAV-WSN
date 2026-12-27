@@ -1,0 +1,202 @@
+TÀI LIỆU THAM KHẢO CẤU HÌNH VÀ CHẠY MÔ PHỎNG AoI-Multi-UAV
+===========================================================
+
+1. CHUẨN BỊ
+- Mở Terminal tại thư mục gốc của dự án (thư mục chứa run.py và analyze.py).
+- Cần Python 3.10 trở lên.
+- Cách tạo môi trường ảo và cài dependencies được hướng dẫn trong README.md.
+- Tài liệu này bổ sung hướng dẫn chi tiết về cấu hình; xem README.md để biết cách 
+  cài đặt và chạy nhanh.
+
+2. CHẠY MÔ PHỎNG
+- Các lệnh chạy nhanh với hai cấu hình mẫu được trình bày trong README.md.
+- Khi tạo file cấu hình riêng, chạy từ thư mục gốc:
+  python run.py --config configs/ten_kich_ban.json
+
+Sau khi chạy xong, kết quả sẽ nằm trong:
+  results/<scenario_name>/
+
+Hai cấu hình hiện có:
+- configs/config.json: kịch bản clustered_heterogeneous_v1 với vùng 1200 x 1000 m,
+  100 cảm biến, phân bố theo cụm và tham số kênh ngẫu nhiên theo từng cảm biến.
+- configs/paper_original.json: kịch bản tái lập cấu hình gốc paper_original_repro
+  với vùng 1000 x 1000 m, 80 cảm biến, phân bố đều và tham số kênh cố định.
+
+3. THAY ĐỔI KỊCH BẢN TRONG configs/config.json
+Chủ yếu chỉ cần sửa configs/config.json. Không cần sửa các file trong thư mục src/.
+Sau khi sửa, chạy lại python run.py để tạo dữ liệu mới.
+
+Khi tạo thêm một file JSON mới:
+- Đặt file trong thư mục configs/ (ví dụ configs/ten_kich_ban.json).
+- Sao chép cấu trúc đầy đủ từ config.json hoặc paper_original.json.
+- Đặt tên kịch bản mới trong scenario_name (ví dụ "ten_kich_ban").
+- Mỗi tên scenario_name khác nhau sẽ tạo thư mục kết quả riêng.
+- Sau đó chạy: python run.py --config configs/ten_kich_ban.json
+- Không cần thay đổi run.py nếu file mới vẫn giữ đủ các nhóm cấu hình:
+  experiment, environment, uav, sensor_and_channel, scadc, cukk_means và aotpaco.
+
+Khi chỉ cần tái lập cấu hình gốc:
+- Dùng trực tiếp paper_original.json bằng lệnh ở mục 2.
+- File hiện đặt num_seeds = 30 và uav_counts gồm 5 giá trị, tương đương
+  150 lượt thực nghiệm. Kiểm tra giá trị trong JSON trước khi chạy nếu bạn
+  đã chỉnh sửa cấu hình; đây là cấu hình tái lập gần đúng, không đảm bảo
+  tái tạo chính xác kết quả bài báo.
+- Với máy yếu hoặc muốn thử nhanh, giảm num_seeds xuống 5; kết quả chạy thử
+  sẽ có độ tin cậy thống kê thấp hơn so với cấu hình 30 seed.
+- File gốc dùng random_mode = "per_scenario" và các tham số kênh là số cố định,
+  trong khi config.json dùng random_mode = "per_sensor" và một số tham số là miền
+  [giá trị nhỏ nhất, giá trị lớn nhất].
+
+Cấu hình thực nghiệm (experiment):
+- uav_counts: danh sách số UAV cần thử, dạng mảng JSON (ví dụ [1, 2, 3, 4, 5]).
+- num_seeds: số lần chạy ngẫu nhiên, là số nguyên (5 để thử nhanh; cấu hình hiện tại
+  và paper_original.json đều dùng 30).
+- base_seed: seed bắt đầu (1000); seed tiếp theo là 1001, 1002, ...
+- max_workers: số tiến trình chạy song song; các cấu hình mẫu dùng 10. Có thể bỏ mục này
+  để chương trình tự chọn theo số CPU.
+- save_topology_plot: lưu sơ đồ vị trí cảm biến (true hoặc false).
+- topology_seed_index: chỉ số seed dùng để vẽ topology (0 là seed base_seed).
+- show_cps_on_map: hiển thị cụm CP trên sơ đồ (true hoặc false).
+- show_convergence_zoom: hiển thị hai khung phóng to trong Hình 2 (true hoặc false).
+
+Cấu hình môi trường (environment):
+- area_width: chiều rộng khu vực, đơn vị mét (1200.0).
+- area_height: chiều cao khu vực, đơn vị mét (1000.0).
+- data_center_pos: vị trí trung tâm dữ liệu ("center" hoặc tọa độ [600, 500]).
+- M: tổng số cảm biến (100).
+- z_time_range: khoảng thời gian ngẫu nhiên của cảm biến, dạng [min, max] (ví dụ [0.0, 60.0]).
+- distribution.type: kiểu phân bố vị trí cảm biến:
+  "uniform", "gaussian", "clustered", "ring" hoặc "grid_jitter".
+
+Tùy chọn của từng kiểu phân bố:
+- uniform: không cần tham số bổ sung.
+- gaussian: gaussian_mean ("center" hoặc tọa độ [600, 500]) và gaussian_std
+  (một số như 220.0 hoặc cặp độ lệch chuẩn [std_x, std_y]).
+- clustered: num_clusters (4), cluster_std (85.0), noise_ratio (0.15)
+  và centers (null hoặc mảng tọa độ, ví dụ [[200, 250], [900, 700]]). Nếu centers
+  được đặt, số tâm trong mảng quyết định số cụm; num_clusters không được dùng.
+- ring: ring_center ("center"), ring_inner_radius (250.0)
+  và ring_outer_radius (450.0).
+- grid_jitter: jitter_std (25.0).
+
+Cấu hình truyền kênh (sensor_and_channel):
+- random_mode:
+  "per_sensor": mỗi cảm biến nhận một giá trị ngẫu nhiên riêng cho mỗi seed.
+  "per_scenario": toàn bộ cảm biến dùng chung một giá trị ngẫu nhiên cho mỗi seed.
+- Các tham số kênh có thể là số cố định (ví dụ 0.1) hoặc mảng hai số [min, max]
+  (ví dụ [0.05, 0.2]) để lấy mẫu ngẫu nhiên.
+- P_u: công suất phát cảm biến (ví dụ 0.1 hoặc [0.05, 0.2]).
+- noise_power_dbm: công suất nhiễu (ví dụ -100.0 hoặc [-105.0, -95.0]).
+- env_a: tham số suy hao môi trường (ví dụ 9.61 hoặc [7.5, 12.0]).
+- env_b: tham số suy hao môi trường (ví dụ 0.16 hoặc [0.12, 0.22]).
+- delta_los_db: suy hao LoS (ví dụ 0.0 hoặc [0.0, 1.5]).
+- delta_nlos_db: suy hao NLoS (ví dụ 3.0 hoặc [3.0, 10.0]).
+- beta_db: dùng 0.0 nếu không muốn cộng thêm suy hao kênh tại khoảng cách 1 mét.
+- Các tham số chung có thể sửa trong uav (uav_height, uav_speed, T_max, P_o),
+  scadc (eps_spatial, eps_temporal, min_pts, theta_penalty),
+  cukk_means (kernel_gamma, cukk_max_iter) và
+  aotpaco (num_ants, aco_max_iter, rho_evap).
+
+4. THỬ NGHIỆM NHANH
+- Đặt num_seeds = 5 (đây là số nguyên, không phải mảng [5]).
+- Thử ít UAV trước: uav_counts = [1, 2, 3].
+- Nếu thay đổi uav_counts hoặc num_seeds, phải chạy lại python run.py.
+- Khi tăng kích thước khu vực, cân nhắc tăng eps_spatial
+  ([250] -> [350] cho khu vực khoảng 1200m) và giảm kernel_gamma
+  ([0.00001] -> [0.000005] nếu cần).
+
+5. THỐNG KÊ VÀ VẼ BIỂU ĐỒ
+- Phân tích trực tiếp một thư mục kết quả:
+  python analyze.py --dir results/clustered_heterogeneous_v1
+
+Lệnh chạy phân tích cơ bản theo file cấu hình được trình bày trong README.md.
+Nếu không truyền tham số, chương trình tự tìm configs/config.json.
+
+Các tùy chọn của analyze.py:
+- --config <đường_dẫn>: chỉ định file JSON (ví dụ configs/config.json).
+- --dir <thư_mục>: chỉ định thư mục kết quả (ví dụ results/clustered_heterogeneous_v1).
+- --algo <tên>: lọc thuật toán nếu CSV có cột algorithm. CSV do run.py 
+  hiện tại tạo chỉ chứa AOTPACO.
+- --label "<nhãn>": đổi nhãn trên Hình 1 (ví dụ "AOTPACO - Mean ± SD").
+- --zoom-iter <N>: đặt mốc kết thúc khung phóng to (ví dụ 60).
+- --zoom: bắt buộc mở hai khung phóng to.
+- --no-zoom: bắt buộc tắt hai khung phóng to.
+
+Ví dụ:
+  python analyze.py --config configs/config.json --zoom-iter 60
+  python analyze.py --dir results/clustered_heterogeneous_v1 --no-zoom
+
+Nếu chỉ muốn thay vùng phóng to mà không chạy lại mô phỏng, sửa
+show_convergence_zoom trong config.json rồi chạy lại python analyze.py.
+
+6. FILE KẾT QUẢ
+Trong thư mục results/<scenario_name>/:
+- used_config.json: bản sao cấu hình đã dùng để chạy.
+- simulation_results.csv: kết quả tổng hợp theo seed và số UAV.
+- convergence_results.csv: dữ liệu hội tụ; có thể không có nếu không tạo được log.
+- statistical_summary.csv: trung bình, độ lệch chuẩn và các chỉ số thống kê; được 
+  tạo khi chạy analyze.py.
+- figures/fig1_aoi_vs_k.png: Average AoI và Peak AoI theo số UAV.
+- figures/fig2_convergence.png: đường hội tụ theo vòng lặp, nếu có dữ liệu hội tụ.
+- figures/fig3_distribution_and_time.png: phân bố kết quả và thời gian thực thi.
+- figures/topology_seed*.png: sơ đồ vị trí cảm biến, trung tâm dữ liệu và CP.
+
+Thư mục results/ cùng các kết quả mô phỏng được loại trừ khỏi GitHub bởi
+.gitignore. Repository không kèm dữ liệu baseline original hay kết quả chạy
+sẵn; cần chạy run.py để tạo kết quả cục bộ trước khi dùng analyze.py.
+
+7. KHẮC PHỤC LỖI THƯỜNG GẶP
+- Không tìm thấy file cấu hình: kiểm tra đúng đường dẫn sau --config.
+- Thiếu thư viện: chạy lại:
+  python -m pip install -r requirements.txt
+- Vẫn thấy kết quả cũ: kiểm tra lại scenario_name trong config.json.
+  Mỗi kịch bản có thư mục kết quả riêng theo tên này.
+
+8. KHI CẦN SỬA CODE
+- Ưu tiên sửa tham số trong file JSON trước, không cần sửa src/.
+- Chỉ sửa code trong src/ khi cần thay đổi thuật toán hoặc cơ chế tính toán,
+  ví dụ:
+  src/clustering/scadc.py để đổi cách phân cụm;
+  src/clustering/cukk_means.py để đổi cách phân UAV;
+  src/solvers/aotpaco.py để đổi thuật toán hoặc bộ lựa chọn nghiệm.
+- Không thay đổi tên khóa trong JSON nếu chưa sửa hàm load_experiment_config()
+  trong src/config.py. Tên khóa phải khớp giữa JSON và hàm đọc cấu hình.
+- Khi thêm một tham số mới:
+  1. Thêm tham số vào file JSON.
+  2. Đọc tham số đó trong src/config.py nếu cần truyền vào SimulationConfig.
+  3. Dùng tham số trong solver, clustering hoặc mô hình kênh tương ứng.
+  4. Chạy lại: python run.py --config configs/ten_kich_ban.json
+- Nếu chỉ phân tích lại kết quả cũ, không cần chạy run.py; dùng analyze.py.
+- Sau khi sửa code, nên thử với num_seeds = 1 hoặc 5 trước.
+- Trong paper_original.json, data_center_pos = [0.0, 0.0] là góc vùng mô phỏng,
+  không phải "center". Nếu muốn đặt ở tâm, đổi thành "center"
+  hoặc [500.0, 500.0].
+
+9. CHẠY BẰNG TASKS TRONG VS CODE (TÙY CHỌN)
+- Mở thư mục gốc dự án trong VS Code.
+- Cài/bật extension Python và chọn interpreter đã cài dependencies bằng lệnh 
+  Python: Select Interpreter.
+- Nhấn Ctrl + Shift + B để mở danh sách build task. Chọn task muốn chạy rồi Enter:
+  - Run: Paper Original (run.py)           -> chạy mô phỏng configs/paper_original.json
+  - Analyze: Paper Original (analyze.py)   -> phân tích kết quả của paper_original.json
+  - Run + Analyze: Paper Original          -> chạy xong mô phỏng rồi tự vẽ biểu đồ
+  - Run: Config hiện tại (run.py)          -> chạy mô phỏng configs/config.json
+  - Analyze: Config hiện tại (analyze.py)  -> phân tích kết quả của config.json
+  - Run + Analyze: Config hiện tại         -> chạy xong mô phỏng rồi tự vẽ biểu đồ
+
+LƯU Ý QUAN TRỌNG:
+- Task gọi Python trực tiếp, không chạy dưới debugger. Phím F5/Run and Debug dùng 
+  launch.json, không dùng tasks.json.
+- Muốn dừng tác vụ đang chạy, vào Terminal -> Terminate Task hoặc kết thúc terminal 
+  đang chạy task.
+- Task dùng ${command:python.interpreterPath} để chạy bằng interpreter đã chọn trong 
+  VS Code. Nếu biến này không được nhận, kiểm tra extension Python và interpreter đã chọn.
+- Chỉ đổi "command" thành "python" nếu lệnh python trong PATH trỏ đến đúng môi trường 
+  đã cài dependencies; nếu không, task có thể chạy nhầm interpreter.
+- Kiểm tra trên Terminal: dòng "File cấu hình" phải đúng file JSON vừa chọn.
+
+KHI THÊM FILE JSON MỚI:
+- Tạo file mới trong thư mục configs/ (ví dụ: configs/ten_moi.json).
+- Mở .vscode/tasks.json, copy 1 bộ 3 mục (Run, Analyze, Run + Analyze), đổi lại
+  "label", "detail", "args" (trỏ tới "configs/ten_moi.json") và tên trong "dependsOn".
+- Lưu file (Ctrl + S), bấm Ctrl + Shift + B sẽ thấy ngay bộ mục mới.

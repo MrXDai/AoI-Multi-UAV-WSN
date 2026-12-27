@@ -1,0 +1,71 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run: Paper Original (run.py)",
+      "detail": "Chạy mô phỏng theo configs/paper_original.json",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["run.py", "--config", "configs/paper_original.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Analyze: Paper Original (analyze.py)",
+      "detail": "Phân tích kết quả theo configs/paper_original.json; cần chạy mô phỏng trước",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["analyze.py", "--config", "configs/paper_original.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Run + Analyze: Paper Original",
+      "detail": "Chạy xong mô phỏng rồi tự vẽ biểu đồ (paper_original.json)",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Run: Paper Original (run.py)",
+        "Analyze: Paper Original (analyze.py)"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run: Config hiện tại (run.py)",
+      "detail": "Chạy mô phỏng theo configs/config.json",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["run.py", "--config", "configs/config.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Analyze: Config hiện tại (analyze.py)",
+      "detail": "Phân tích kết quả theo configs/config.json; cần chạy mô phỏng trước",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["analyze.py", "--config", "configs/config.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Run + Analyze: Config hiện tại",
+      "detail": "Chạy xong mô phỏng rồi tự vẽ biểu đồ (config.json)",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Run: Config hiện tại (run.py)",
+        "Analyze: Config hiện tại (analyze.py)"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}
