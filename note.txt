@@ -9,18 +9,24 @@ TÀI LIỆU THAM KHẢO CẤU HÌNH VÀ CHẠY MÔ PHỎNG AoI-Multi-UAV
   cài đặt và chạy nhanh.
 
 2. CHẠY MÔ PHỎNG
-- Các lệnh chạy nhanh với hai cấu hình mẫu được trình bày trong README.md.
+- Các lệnh chạy nhanh với các cấu hình mẫu được trình bày trong README.md.
 - Khi tạo file cấu hình riêng, chạy từ thư mục gốc:
   python run.py --config configs/ten_kich_ban.json
 
 Sau khi chạy xong, kết quả sẽ nằm trong:
   results/<scenario_name>/
 
-Hai cấu hình hiện có:
+Các cấu hình hiện có:
 - configs/config.json: kịch bản clustered_heterogeneous_v1 với vùng 1200 x 1000 m,
-  100 cảm biến, phân bố theo cụm và tham số kênh ngẫu nhiên theo từng cảm biến.
+  100 cảm biến, phân bố theo cụm, tham số kênh ngẫu nhiên theo từng cảm biến
+  và solver AOTPACO (mặc định).
 - configs/paper_original.json: kịch bản tái lập cấu hình gốc paper_original_repro
   với vùng 1000 x 1000 m, 80 cảm biến, phân bố đều và tham số kênh cố định.
+- configs/ac_aotpaco.json: cùng kiểu kịch bản clustered/kênh không đồng nhất
+  như config.json nhưng chọn solver AC-AOTPACO; kết quả có scenario_name riêng.
+
+run.py chọn solver bằng khóa solver_type: "AOTPACO" hoặc "AC_AOTPACO".
+Nếu khóa này bị bỏ qua thì dùng AOTPACO, nên hai cấu hình cũ vẫn chạy như trước.
 
 3. THAY ĐỔI KỊCH BẢN TRONG configs/config.json
 Chủ yếu chỉ cần sửa configs/config.json. Không cần sửa các file trong thư mục src/.
@@ -34,6 +40,23 @@ Khi tạo thêm một file JSON mới:
 - Sau đó chạy: python run.py --config configs/ten_kich_ban.json
 - Không cần thay đổi run.py nếu file mới vẫn giữ đủ các nhóm cấu hình:
   experiment, environment, uav, sensor_and_channel, scadc, cukk_means và aotpaco.
+  Có thể thêm solver_type và ac_aotpaco khi chọn AC_AOTPACO.
+
+Khối ac_aotpaco (chỉ áp dụng khi solver_type = "AC_AOTPACO"):
+- rho_max, rho_min: hệ số bay hơi giảm tuyến tính từ rho_max về rho_min.
+- beta_start, beta_end, beta_sigmoid_k, beta_sigmoid_mid: hai đầu, độ dốc và
+  điểm giữa của lịch sigmoid cho trọng số heuristic.
+- logistic_r: tham số của ánh xạ Logistic; code giới hạn giá trị trong [3.57, 3.9999].
+- chaos_intensity_min, chaos_intensity_max: cường độ nhiễu tối thiểu/tối đa.
+- stagnation_patience: số vòng trì trệ trước khi cường độ nhiễu bắt đầu tăng.
+- tau_min, tau_max: cận kẹp pheromone sau mỗi vòng lặp.
+
+AC-AOTPACO giữ khởi tạo pheromone AHP và các phép đánh giá AoI/Pareto của
+AOTPACO, nhưng thay vòng tối ưu bằng các lịch thích nghi và nhiễu Logistic
+theo từng cạnh. Đây là biến thể thử nghiệm, không phải kết quả tái lập chính
+thức của bài báo. Cơ chế tham khảo từ bài AC-ACO: Zhou, Chen và Cao (2025),
+DOI 10.32604/cmc.2025.065561. Các giá trị cụ thể đang dùng nằm trong
+configs/ac_aotpaco.json.
 
 Khi chỉ cần tái lập cấu hình gốc:
 - Dùng trực tiếp paper_original.json bằng lệnh ở mục 2.
@@ -115,8 +138,9 @@ Nếu không truyền tham số, chương trình tự tìm configs/config.json.
 Các tùy chọn của analyze.py:
 - --config <đường_dẫn>: chỉ định file JSON (ví dụ configs/config.json).
 - --dir <thư_mục>: chỉ định thư mục kết quả (ví dụ results/clustered_heterogeneous_v1).
-- --algo <tên>: lọc thuật toán nếu CSV có cột algorithm. CSV do run.py 
-  hiện tại tạo chỉ chứa AOTPACO.
+- --algo <tên>: lọc thuật toán nếu CSV có cột algorithm. CSV mới do run.py
+  ghi tên solver được chọn (AOTPACO hoặc AC_AOTPACO); CSV cũ không có cột này
+  vẫn có thể phân tích mà không dùng --algo.
 - --label "<nhãn>": đổi nhãn trên Hình 1 (ví dụ "AOTPACO - Mean ± SD").
 - --zoom-iter <N>: đặt mốc kết thúc khung phóng to (ví dụ 60).
 - --zoom: bắt buộc mở hai khung phóng to.
@@ -183,6 +207,9 @@ sẵn; cần chạy run.py để tạo kết quả cục bộ trước khi dùng
   - Run: Config hiện tại (run.py)          -> chạy mô phỏng configs/config.json
   - Analyze: Config hiện tại (analyze.py)  -> phân tích kết quả của config.json
   - Run + Analyze: Config hiện tại         -> chạy xong mô phỏng rồi tự vẽ biểu đồ
+  - Run: AC-AOTPACO (run.py)               -> chạy configs/ac_aotpaco.json
+  - Analyze: AC-AOTPACO (analyze.py)       -> phân tích kết quả AC-AOTPACO
+  - Run + Analyze: AC-AOTPACO              -> chạy xong mô phỏng rồi tự vẽ biểu đồ
 
 LƯU Ý QUAN TRỌNG:
 - Task gọi Python trực tiếp, không chạy dưới debugger. Phím F5/Run and Debug dùng 

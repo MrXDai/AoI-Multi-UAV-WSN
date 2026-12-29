@@ -61,6 +61,20 @@ class SimulationConfig:
     ga_crossover_prob: float = 0.85           # Xác suất lai ghép OX cho NSGA-II / Hybrid
     ga_mutation_prob: float = 0.20            # Xác suất đột biến cho NSGA-II / Hybrid
 
+    # 6. Tham số mở rộng cho AC-AOTPACO
+    ac_rho_max: float = 0.25
+    ac_rho_min: float = 0.05
+    ac_beta_start: float = 6.0
+    ac_beta_end: float = 3.0
+    ac_beta_sigmoid_k: float = 8.0
+    ac_beta_sigmoid_mid: float = 0.5
+    ac_logistic_r: float = 3.99
+    ac_chaos_min: float = 0.02
+    ac_chaos_max: float = 0.25
+    ac_stagnation_patience: int = 10
+    ac_tau_min: float = 1e-3
+    ac_tau_max: float = 10.0
+
     @property
     def sigma2(self) -> float:
         return 10.0 ** ((self.sigma2_dbm - 30.0) / 10.0)
@@ -91,6 +105,8 @@ def load_experiment_config(
     raw = json.loads(Path(json_path).read_text(encoding="utf-8"))
     env, uav, ch = raw["environment"], raw["uav"], raw["sensor_and_channel"]
     sc, ck, ac = raw["scadc"], raw["cukk_means"], raw["aotpaco"]
+    ac_ext = raw.get("ac_aotpaco", {})
+    solver_type = str(raw.get("solver_type", "AOTPACO")).strip().upper()
 
     W, H = float(env["area_width"]), float(env["area_height"])
     v0 = resolve_point(env["data_center_pos"], W, H)
@@ -136,5 +152,18 @@ def load_experiment_config(
         mu_1=float(ac["mu_1"]),
         mu_2=float(ac["mu_2"]),
         num_pos=int(ac["num_pos"]),
+        solver_type=solver_type,
+        ac_rho_max=float(ac_ext.get("rho_max", 0.25)),
+        ac_rho_min=float(ac_ext.get("rho_min", 0.05)),
+        ac_beta_start=float(ac_ext.get("beta_start", 6.0)),
+        ac_beta_end=float(ac_ext.get("beta_end", 3.0)),
+        ac_beta_sigmoid_k=float(ac_ext.get("beta_sigmoid_k", 8.0)),
+        ac_beta_sigmoid_mid=float(ac_ext.get("beta_sigmoid_mid", 0.5)),
+        ac_logistic_r=float(ac_ext.get("logistic_r", 3.99)),
+        ac_chaos_min=float(ac_ext.get("chaos_intensity_min", 0.02)),
+        ac_chaos_max=float(ac_ext.get("chaos_intensity_max", 0.25)),
+        ac_stagnation_patience=int(ac_ext.get("stagnation_patience", 10)),
+        ac_tau_min=float(ac_ext.get("tau_min", 1e-3)),
+        ac_tau_max=float(ac_ext.get("tau_max", 10.0)),
     )
     return cfg, raw

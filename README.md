@@ -1,15 +1,19 @@
-# AoI-Multi-UAV Data Collection
+# AoI-Sensitive Data Collection in Multi-UAV-Assisted Wireless Sensor Networks
 
-Bản triển khai lại **không chính thức** bằng Python cho quy trình thu thập dữ liệu đa UAV gồm **SCADC + CUKK-Means + AOTPACO**, dựa trên bài báo IEEE TWC 2023 của Gao, Zhu và Zhai.
+Bản triển khai lại **không chính thức** bằng Python cho quy trình thu thập dữ liệu đa UAV nhạy cảm với Age of Information (AoI), gồm **SCADC + CUKK-Means** và một solver tối ưu quỹ đạo có thể chọn.
 
-> Đây là mã nguồn do chủ repository tự triển khai cho mục đích học tập và nghiên cứu; không liên kết hoặc được xác nhận bởi nhóm tác giả bài báo. Kết quả không được đảm bảo trùng khớp hoàn toàn với bài báo vì một số tham số và chi tiết triển khai phải được lựa chọn khi tái lập.
+> Đây là mã nguồn do chủ repository tự triển khai cho mục đích học tập và nghiên cứu; không phải mã nguồn chính thức hoặc được xác nhận bởi các tác giả bài báo. Kết quả không được đảm bảo trùng khớp hoàn toàn với bài báo vì một số tham số và chi tiết triển khai phải được lựa chọn khi tái lập.
 
 ## Phạm vi
 
-- Mã chạy hiện tại thực hiện SCADC để tìm các điểm CP, CUKK-Means để phân cụm cho UAV và AOTPACO để tối ưu quỹ đạo.
+- Mã chạy thực hiện SCADC để tìm các điểm CP, CUKK-Means để phân cụm cho UAV, sau đó tối ưu quỹ đạo bằng một trong hai solver: **AOTPACO** (baseline tái lập) hoặc **AC-AOTPACO** (biến thể thử nghiệm).
 - Các thuật toán đối chứng trong bài báo và kịch bản truyền trực tiếp BS chưa được tích hợp vào luồng chạy `run.py`.
-- Hai cấu hình mẫu là `configs/config.json` (kịch bản cảm biến phân bố theo cụm, tham số kênh không đồng nhất) và `configs/paper_original.json` (cấu hình gần với thông số bài báo hơn).
+- Các cấu hình mẫu:
+  - `configs/config.json`: cảm biến phân bố theo cụm, kênh không đồng nhất, AOTPACO.
+  - `configs/paper_original.json`: gần thông số bài báo hơn, AOTPACO.
+  - `configs/ac_aotpaco.json`: cùng kịch bản clustered/kênh không đồng nhất, dùng AC-AOTPACO.
 - Một số giả định triển khai ảnh hưởng đến kết quả, bao gồm cách đặt `beta_db`, hệ số giảm chấn SCADC và cách ổn định hàm đánh giá Pareto. Vì vậy, `paper_original.json` là cấu hình tái lập gần đúng, không phải đảm bảo tái tạo chính xác kết quả bài báo.
+- AC-AOTPACO kế thừa các phần đánh giá AoI và quản lý nghiệm Pareto của AOTPACO, đồng thời bổ sung lịch bay hơi pheromone tuyến tính, trọng số heuristic sigmoid, nhiễu Logistic theo từng cạnh với cường độ tăng khi nghiệm bị trì trệ, và kẹp pheromone trong một khoảng cấu hình. Đây là biến thể tự cài đặt, không phải thuật toán đã được xác nhận trong bài báo gốc.
 
 ## Yêu cầu
 
@@ -65,6 +69,9 @@ python run.py --config configs/config.json
 
 # Chạy cấu hình gần với bài báo
 python run.py --config configs/paper_original.json
+
+# Chạy biến thể AC-AOTPACO
+python run.py --config configs/ac_aotpaco.json
 ```
 
 Khi mô phỏng hoàn tất, phân tích dữ liệu và tạo bảng thống kê/biểu đồ cho cùng cấu hình:
@@ -73,6 +80,14 @@ Khi mô phỏng hoàn tất, phân tích dữ liệu và tạo bảng thống k�
 python analyze.py --config configs/config.json
 # hoặc
 python analyze.py --config configs/paper_original.json
+# hoặc
+python analyze.py --config configs/ac_aotpaco.json
+```
+
+`solver_type` trong JSON chọn solver: `AOTPACO` hoặc `AC_AOTPACO`. Nếu không khai báo, mặc định là `AOTPACO` để tương thích với cấu hình cũ. Kết quả CSV có cột `algorithm`; có thể lọc khi phân tích:
+
+```bash
+python analyze.py --dir results/ac_aotpaco_clustered_heterogeneous_v1 --algo AC_AOTPACO
 ```
 
 `analyze.py` cần CSV đã được tạo bởi `run.py`; chạy phân tích trước khi có dữ liệu sẽ báo không tìm thấy kết quả. Có thể phân tích trực tiếp thư mục kết quả đã có:
@@ -95,8 +110,9 @@ Task `Run + Analyze` chạy mô phỏng trước rồi mới phân tích kết q
 
 ## Lưu ý khi chạy
 
-- Cả hai cấu hình mẫu đều có 5 số lượng UAV và 30 seed, tương đương **150 lượt thực nghiệm cho mỗi cấu hình**. Cấu hình `paper_original.json` hiện dùng 30 seed; hãy kiểm tra `experiment.num_seeds` trong file cấu hình trước khi chạy nếu bạn đã thay đổi giá trị này. Thử cấu hình nhỏ trước khi chạy toàn bộ.
-- Mô phỏng sử dụng nhiều tiến trình song song (`max_workers` hiện là 10 trong cả hai cấu hình mẫu). Nếu máy thiếu bộ nhớ, quá nóng hoặc hệ thống chậm, hãy giảm `experiment.max_workers` trong file cấu hình.
+- Cả ba cấu hình mẫu đều có 5 số lượng UAV và 30 seed, tương đương **150 lượt thực nghiệm cho mỗi cấu hình**. Hãy kiểm tra `experiment.num_seeds` trong file cấu hình nếu bạn đã thay đổi giá trị này. Thử cấu hình nhỏ trước khi chạy toàn bộ.
+- Mô phỏng sử dụng nhiều tiến trình song song (`max_workers` hiện là 10 trong các cấu hình mẫu). Nếu máy thiếu bộ nhớ, quá nóng hoặc hệ thống chậm, hãy giảm `experiment.max_workers` trong file cấu hình.
+- Khi so sánh AOTPACO với AC-AOTPACO, giữ các thiết lập môi trường, seed, số UAV và tham số AOTPACO cơ sở giống nhau; dùng `scenario_name` khác nhau để tránh ghi đè kết quả.
 - Kết quả được ghi vào `output_dir/scenario_name` (mặc định `results/<scenario_name>`). Chạy lại cùng `scenario_name` sẽ ghi lại các CSV; chạy phân tích sẽ cập nhật các bảng/biểu đồ cùng tên. Đổi `scenario_name` nếu muốn giữ riêng các lần chạy.
 - `run.py` sao chép cấu hình được dùng thành `used_config.json` trong thư mục kết quả để lưu dấu cấu hình chạy.
 - Để thử nhanh, giảm `experiment.num_seeds` và/hoặc `experiment.uav_counts`; kết quả ít seed không tương đương độ tin cậy thống kê của lần chạy đầy đủ.
@@ -127,6 +143,8 @@ Một số kiểm tra nhanh:
 ## Trích dẫn bài báo
 
 Xingxia Gao, Xiumin Zhu, and Linbo Zhai, *“AoI-Sensitive Data Collection in Multi-UAV-Assisted Wireless Sensor Networks,”* *IEEE Transactions on Wireless Communications*, vol. 22, no. 8, pp. 5185–5197, Aug. 2023. DOI: [10.1109/TWC.2022.3232366](https://doi.org/10.1109/TWC.2022.3232366).
+
+Các cơ chế AC-ACO dùng làm nguồn cảm hứng cho biến thể AC-AOTPACO được mô tả trong Peng Zhou, Wei Chen, and Bingyu Cao, *“An Efficient Clustering Algorithm for Enhancing the Lifetime and Energy Efficiency of Wireless Sensor Networks,”* *Computers, Materials & Continua*, vol. 84, no. 3, pp. 5337–5360, 2025. DOI: [10.32604/cmc.2025.065561](https://doi.org/10.32604/cmc.2025.065561). AC-AOTPACO trong repository là biến thể tự cài đặt cho bài toán này, không phải bản triển khai nguyên gốc của bài báo.
 
 ```bibtex
 @article{gao2023aoi,

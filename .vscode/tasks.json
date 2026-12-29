@@ -66,6 +66,39 @@
       ],
       "group": "build",
       "problemMatcher": []
+    },
+    {
+      "label": "Run: AC-AOTPACO (run.py)",
+      "detail": "Chạy mô phỏng theo configs/ac_aotpaco.json",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["run.py", "--config", "configs/ac_aotpaco.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Analyze: AC-AOTPACO (analyze.py)",
+      "detail": "Phân tích kết quả theo configs/ac_aotpaco.json; cần chạy mô phỏng trước",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["analyze.py", "--config", "configs/ac_aotpaco.json"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Run + Analyze: AC-AOTPACO",
+      "detail": "Chạy xong mô phỏng rồi tự vẽ biểu đồ (ac_aotpaco.json)",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Run: AC-AOTPACO (run.py)",
+        "Analyze: AC-AOTPACO (analyze.py)"
+      ],
+      "group": "build",
+      "problemMatcher": []
     }
   ]
 }

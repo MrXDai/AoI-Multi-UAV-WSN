@@ -14,6 +14,7 @@ from src.clustering.cukk_means import CUKKMeansPlanner
 from src.clustering.scadc import SCADCClustering
 from src.config import load_experiment_config
 from src.solvers.aotpaco import AOTPACOSolver
+from src.solvers.ac_aotpaco import ACAOTPACOSolver
 from src.topology import (
     format_topology_title,
     generate_sensor_nodes,
@@ -40,6 +41,17 @@ def _resolve_default_config() -> Path:
         "Hãy truyền đường dẫn bằng --config."
     )
 
+def _build_solver(cfg, channel_model: ChannelAndAoIModel):
+    """Khởi tạo solver theo cfg.solver_type (mặc định AOTPACO)."""
+    solver_name = str(getattr(cfg, "solver_type", "AOTPACO")).strip().upper()
+    if solver_name == "AOTPACO":
+        return AOTPACOSolver(cfg, channel_model)
+    if solver_name in ("AC_AOTPACO", "AC-AOTPACO", "ACAOTPACO"):
+        return ACAOTPACOSolver(cfg, channel_model)
+    raise ValueError(
+        f"solver_type không được hỗ trợ: '{solver_name}'. "
+        "Hiện hỗ trợ: 'AOTPACO', 'AC_AOTPACO'."
+    )
 
 def _get_uav_sn_count(uav_sn_counts, uav_id: int) -> int:
     if not uav_sn_counts:
@@ -59,6 +71,7 @@ def _extract_convergence_rows(
     k_val: int,
     uav_convergence_logs,
     uav_sn_counts=None,
+    algorithm: str | None = None,
 ) -> list[dict]:
     """Chuyển uav_convergence_logs thành danh sách dòng CSV kèm trọng số uav_sn_count."""
     rows: list[dict] = []
@@ -80,6 +93,7 @@ def _extract_convergence_rows(
                 "run_id": run_id,
                 "seed": seed,
                 "K_uavs": k_val,
+                "algorithm": algorithm,
                 "uav_id": uid,
                 "uav_sn_count": sn_count,
                 "iteration": int(entry["iteration"]),
@@ -122,8 +136,9 @@ def run_single_experiment(task_args: tuple) -> dict:
     cp_to_sns = scadc_res["cp_to_sns"]
     zeta_sn_cp = scadc_res["zeta_sn_cp"]
 
-    # Bước 2 & 3: Phân cụm CUKK-Means và tối ưu quỹ đạo AOTPACO
-    aco_solver = AOTPACOSolver(cfg, channel_model)
+    # Bước 2 & 3: Phân cụm CUKK-Means và tối ưu quỹ đạo bằng AOTPACO/AC-AOTPACO
+    algo_name = str(cfg.solver_type).upper()
+    aco_solver = _build_solver(cfg, channel_model)
     planner = CUKKMeansPlanner(cfg, channel_model, aco_solver)
     plan_res = planner.run(cp_coords_2d, cp_to_sns, zeta_sn_cp, cfg.M, rng)
 
@@ -159,6 +174,7 @@ def run_single_experiment(task_args: tuple) -> dict:
         "execution_time_sec": exec_time,
         # Metadata phục vụ đối sánh nhiều kịch bản JSON khác nhau
         "scenario_name": raw.get("scenario_name", "default"),
+        "algorithm": algo_name,
         "distribution": env_cfg.get("distribution", {}).get("type", "uniform"),
         "area_width": float(env_cfg["area_width"]),
         "area_height": float(env_cfg["area_height"]),
@@ -175,6 +191,7 @@ def run_single_experiment(task_args: tuple) -> dict:
         k_val=K_actual,
         uav_convergence_logs=plan_res.get("uav_convergence_logs"),
         uav_sn_counts=uav_sn_counts,
+        algorithm=algo_name,
     )
 
     result = {
@@ -239,6 +256,7 @@ def run_batch_and_export_csv(config_path: str | Path) -> None:
     print("=" * 72)
     print(f"BẮT ĐẦU THỰC NGHIỆM: {scenario_name}")
     print(f"  - File cấu hình : {cfg_path}")
+    print(f"  - Solver        : {str(raw.get('solver_type', 'AOTPACO')).upper()}")
     print(f"  - Phân phối SN  : {env_cfg['distribution']['type']} (M = {env_cfg['M']})")
     print(f"  - Khu vực       : {env_cfg['area_width']}m x {env_cfg['area_height']}m")
     print(f"  - K UAV         : {uav_counts} | Số seed: {num_seeds} | Tổng lượt: {len(tasks)}")
